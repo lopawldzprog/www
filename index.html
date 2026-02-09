@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio & Profile</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            color: #fff;
+            font-family: sans-serif;
+            overflow-y: auto; /* Разрешаем скролл, если профиль длинный */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; /* Элементы сверху вниз */
+            padding-top: 20px;
+            box-sizing: border-box;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            opacity: 0.3;
+        }
+
+        /* Общие стили для карточек */
+        .card {
+            position: relative;
+            z-index: 2;
+            background: rgba(28, 28, 30, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            width: 90%;
+            max-width: 320px;
+            box-shadow: 0 4px 30px rgba(0, 255, 0, 0.2);
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            margin-bottom: 20px; /* Отступ между карточками */
+        }
+
+        /* --- Стили Профиля --- */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 15px;
+        }
+        .user-photo {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #222;
+            border: 1px solid #0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .user-info h3 { margin: 0; font-size: 16px; color: #fff; }
+        .user-info p { margin: 2px 0 0; font-size: 12px; color: #0f0; }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: #ccc;
+        }
+        .stat-val { color: #fff; font-weight: bold; }
+
+        /* --- Стили Портфолио --- */
+        .avatar-dev {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #000;
+            border: 2px solid #0f0;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+        }
+
+        h1 { margin: 10px 0 5px; font-size: 22px; color: #fff; }
+        p { color: #ccc; margin: 0 0 20px; font-size: 14px; }
+
+        .skills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+
+        .tag {
+            background: rgba(0, 255, 0, 0.1);
+            color: #0f0;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            border: 1px solid rgba(0, 255, 0, 0.2);
+        }
+
+        .btn {
+            background: #00cc00;
+            color: #000;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            box-sizing: border-box;
+        }
+        .btn:hover { background: #00ff00; box-shadow: 0 0 15px #0f0; }
+
+        .kwork-link {
+            display: block;
+            margin-top: 15px;
+            color: #aaa;
+            text-decoration: none;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix"></canvas>
+
+    <div class="card" id="user-card" style="display:none;">
+        <div class="profile-header">
+            <div class="user-photo" id="user-photo">👤</div>
+            <div class="user-info">
+                <h3 id="user-name">Загрузка...</h3>
+                <p id="user-username">@...</p>
+            </div>
+        </div>
+        <div class="stat-row">
+            <span>Ваш ID:</span>
+            <span class="stat-val" id="user-id">---</span>
+        </div>
+        <div class="stat-row">
+            <span>В боте уже:</span>
+            <span class="stat-val" id="user-time">---</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="avatar-dev">🐍</div>
+        <h1>Python Developer</h1>
+        <p>Разработка Telegram ботов под ключ.<br>Быстро. Качественно. Надежно.</p>
+
+        <div class="skills">
+            <span class="tag">Aiogram 3</span>
+            <span class="tag">SQLite</span>
+            <span class="tag">Docker</span>
+            <span class="tag">Payment</span>
+            <span class="tag">Admin Panel</span>
+        </div>
+
+        <button class="btn" onclick="contactAdmin()">Связаться со мной</button>
+
+        <a href="https://kwork.ru/user/lopawldz" class="kwork-link" target="_blank">🛠 Профиль на Kwork</a>
+    </div>
+
+    <script>
+        Telegram.WebApp.ready();
+        Telegram.WebApp.expand();
+
+        // 1. ИСПРАВЛЕНИЕ КНОПКИ СВЯЗИ
+        const myAdminUsername = 'lcnds'; // Твой юзернейм без @
+
+        function contactAdmin() {
+            // Открывает личку внутри Telegram
+            Telegram.WebApp.openTelegramLink('https://t.me/' + myAdminUsername);
+        }
+
+        // 2. ЛОГИКА ПРОФИЛЯ ЮЗЕРА
+        const user = Telegram.WebApp.initDataUnsafe.user;
+
+        if (user) {
+            document.getElementById('user-card').style.display = 'block';
+            document.getElementById('user-name').innerText = user.first_name + (user.last_name ? ' ' + user.last_name : '');
+            document.getElementById('user-username').innerText = user.username ? '@' + user.username : 'Нет юзернейма';
+            document.getElementById('user-id').innerText = user.id;
+
+            // Берем дату из URL (мы ее передадим из Python)
+            const urlParams = new URLSearchParams(window.location.search);
+            const regDateStr = urlParams.get('reg_date'); // Ожидаем формат "YYYY-MM-DD HH:MM:SS"
+
+            if (regDateStr) {
+                // Преобразуем дату из строки
+                const regDate = new Date(regDateStr.replace(' ', 'T')); // Заменяем пробел на T для корректного парсинга
+                const now = new Date();
+                const diffTime = Math.abs(now - regDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                document.getElementById('user-time').innerText = diffDays + ' дн.';
+            } else {
+                document.getElementById('user-time').innerText = 'Только что';
+            }
+        }
+
+        // --- MATRIX EFFECT (Тот же, что был) ---
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const katakana = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン';
+        const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const nums = '0123456789';
+        const alphabet = katakana + latin + nums;
+        const fontSize = 16;
+        const columns = canvas.width/fontSize;
+        const rainDrops = [];
+        for( let x = 0; x < columns; x++ ) { rainDrops[x] = 1; }
+        const draw = () => {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+            for(let i = 0; i < rainDrops.length; i++) {
+                const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                ctx.fillText(text, i*fontSize, rainDrops[i]*fontSize);
+                if(rainDrops[i]*fontSize > canvas.height && Math.random() > 0.975){
+                    rainDrops[i] = 0;
+                }
+                rainDrops[i]++;
+            }
+        };
+        setInterval(draw, 30);
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
